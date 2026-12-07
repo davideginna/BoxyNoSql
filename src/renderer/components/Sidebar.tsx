@@ -5,6 +5,7 @@ import { IconSettings, resolveIconColor, DEFAULT_CONNECTION_COLOR } from '../uti
 import Icon from './Icon';
 import { PinnedCollection, isPinned } from '../utils/pinnedCollections';
 import { folderPathLabel, serverLabel, nodeTooltip, type Folder } from '../utils/connectionPath';
+import type { AppTheme } from '../utils/valuePalette';
 
 interface Connection {
   id: string; name: string; uri: string; database?: string;
@@ -29,7 +30,7 @@ interface SidebarProps {
   expandedDbs: Record<string, Set<string>>;
   collections: Record<string, Record<string, string[]>>;
   selectedCollection: string | null;
-  theme: 'dark' | 'light' | 'hc' | 'solarized';
+  theme: AppTheme;
   iconSettings: IconSettings;
   onOpenManager: () => void;
   onOpenSettings: () => void;
@@ -73,7 +74,7 @@ interface SidebarProps {
   onCopyDatabase: (connId: string, db: string) => void;
   onPasteDatabase: (connId: string) => void;
   connectionHealth: Record<string, 'reconnecting' | 'down'>;
-  onThemeChange: (t: 'dark' | 'light' | 'hc' | 'solarized') => void;
+  onThemeChange: (t: AppTheme) => void;
   style?: React.CSSProperties;
 }
 
@@ -369,6 +370,7 @@ export default function Sidebar(props: SidebarProps) {
         <button className={theme === 'light' ? 'active' : ''} onClick={() => onThemeChange('light')} title="Light"><Icon name="sun" size={15} /></button>
         <button className={theme === 'hc' ? 'active' : ''} onClick={() => onThemeChange('hc')} title="High contrast"><Icon name="bolt" size={15} /></button>
         <button className={theme === 'solarized' ? 'active' : ''} onClick={() => onThemeChange('solarized')} title="Solarized"><Icon name="wave" size={15} /></button>
+        <button className={theme === 'retro' ? 'active' : ''} onClick={() => onThemeChange('retro')} title="Retro"><Icon name="gamepad" size={15} /></button>
         <button onClick={onOpenShortcuts} title="Keyboard shortcuts (F1)" style={{ marginLeft: 'auto' }}><Icon name="keyboard" size={15} /></button>
         <button onClick={onOpenAbout} title="About BoxyNoSql"><Icon name="info" size={15} /></button>
         <button onClick={onOpenSettings} title="Appearance settings"><Icon name="gear" size={15} /></button>

@@ -8,7 +8,7 @@
  * Every colour is ≥ 4.5:1 against its theme's editor and panel backgrounds,
  * and no two kinds share a colour within a theme.
  */
-export type AppTheme = 'dark' | 'light' | 'hc' | 'solarized';
+export type AppTheme = 'dark' | 'light' | 'hc' | 'solarized' | 'retro';
 export type ValueColor = 'key' | 'str' | 'num' | 'bool' | 'null' | 'oid' | 'date';
 
 export const VALUE_PALETTE: Record<AppTheme, Record<ValueColor, string>> = {
@@ -16,6 +16,7 @@ export const VALUE_PALETTE: Record<AppTheme, Record<ValueColor, string>> = {
   light:     { key: '#001080', str: '#a31515', num: '#067049', bool: '#0000ff', null: '#6e6e6e', oid: '#795e26', date: '#af00db' },
   hc:        { key: '#3794ff', str: '#ffd700', num: '#89d185', bool: '#6fc3df', null: '#a0a0a0', oid: '#f48771', date: '#d670d6' },
   solarized: { key: '#cfa21a', str: '#35b5ab', num: '#ef80b6', bool: '#5aaae6', null: '#93a1a1', oid: '#ec7a45', date: '#9da1ea' },
+  retro:     { key: '#29adff', str: '#ffa300', num: '#00e436', bool: '#ff77a8', null: '#a99fc0', oid: '#ff6b5e', date: '#c79bff' },
 };
 
 /** CSS variable per colour, as index.css names them. */

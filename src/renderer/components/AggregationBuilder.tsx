@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import QueryHistoryMenu, { useQueryHistory } from './QueryHistoryMenu';
 import ContextMenu, { ContextMenuEntry } from './ContextMenu';
 import MonacoQueryEditor, { MonacoThemeName } from './MonacoQueryEditor';
+import { currentMonacoTheme } from './monacoTheme';
 import ExplainModal from './ExplainModal';
 import Icon from './Icon';
 import { showAlert } from '../dialog';
@@ -65,11 +66,7 @@ export default function AggregationBuilder({ connectionId, database, collection,
   const history = useQueryHistory('aggregation', connectionId, database, collection);
 
   // Same detection as QueryTerminal: App re-renders this tree on theme change.
-  const theme: MonacoThemeName =
-    document.body.classList.contains('theme-light') ? 'vs'
-    : document.body.classList.contains('theme-hc') ? 'hc-black'
-    : document.body.classList.contains('theme-solarized') ? 'boxy-solarized'
-    : 'vs-dark';
+  const theme: MonacoThemeName = currentMonacoTheme();
 
   // Field names for the completions inside a stage body.
   useEffect(() => {

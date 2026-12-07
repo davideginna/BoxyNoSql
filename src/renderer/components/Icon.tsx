@@ -5,7 +5,7 @@ export type IconName =
   | 'database' | 'collection' | 'folder' | 'folderOpen' | 'plug' | 'plus'
   | 'edit' | 'trash' | 'power' | 'play' | 'copy' | 'duplicate' | 'import' | 'export'
   | 'clear' | 'wrench' | 'search' | 'tabs' | 'pin' | 'stats' | 'doc'
-  | 'save' | 'user' | 'eye' | 'tree' | 'moon' | 'sun' | 'bolt' | 'wave'
+  | 'save' | 'user' | 'eye' | 'tree' | 'moon' | 'sun' | 'bolt' | 'wave' | 'gamepad'
   | 'gear' | 'warn' | 'expand' | 'menu' | 'refresh' | 'close' | 'check'
   | 'chevronRight' | 'chevronDown' | 'arrowUp' | 'arrowDown' | 'arrowRight'
   | 'expandAll' | 'collapseAll' | 'filter' | 'info' | 'download' | 'keyboard'
@@ -98,6 +98,10 @@ const P: Record<IconName, React.ReactNode> = {
     <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
   </>),
   bolt: (<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />),
+  gamepad: (<>
+    <rect x="2" y="7" width="20" height="10" rx="2" />
+    <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" />
+  </>),
   wave: (<path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0" />),
   gear: (<>
     <circle cx="12" cy="12" r="3" />

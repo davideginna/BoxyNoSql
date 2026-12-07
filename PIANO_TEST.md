@@ -731,6 +731,12 @@ Servono **due connessioni verso server diversi con un db dallo stesso nome** (es
 | 14.5 | Resize sidebar (grip) | Larghezza cambia, clamp 160–600, persistita |
 | 14.6 | Colore connessione | Tab, border-left connessione e tab usano color-mix |
 | 14.7 | Colore folder | Pallino aggiornato |
+| 14.8 | Footer sidebar: 🎮 (Retro), oppure Ctrl+P → "Theme: retro" | Palette neon su viola scuro, angoli squadrati, font monospace anche su bottoni e campi; editor Monaco con lo stesso sfondo |
+| 14.9 | Impostazioni (ingranaggio) → Sounds → Choose… su "Success", scegliere un mp3 | Il suono scelto parte subito; la riga dice "Custom"; Reset si abilita |
+| 14.10 | Test sulla stessa riga, anche con "Play sounds" spento | Suona il file scelto |
+| 14.11 | Riavvio, poi connessione/test riuscito | Suona ancora il file scelto (copiato in `~/.config/boxynosql/sounds`, anche se l'originale è stato spostato) |
+| 14.12 | Choose… su un `.flac` o un file > 5 MB | Alert "Sound not changed" con il motivo, senza prefisso "Error invoking remote method" |
+| 14.13 | Reset su "Success" | Torna il suono di default; Reset disabilitato |
 
 ---
 

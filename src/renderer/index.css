@@ -192,6 +192,51 @@ body.theme-solarized {
   --badge-ink:    #000000;
 }
 
+/* Retro — generic 8-bit arcade: neon palette on near-black purple, square
+   corners and the monospace face for the whole UI. No bundled pixel font: a
+   pixel face is unreadable for document data, and the mono font already
+   gives the terminal look. */
+body.theme-retro {
+  --bg-primary:    #120c1c;
+  --bg-secondary:  #1d1430;
+  --bg-hover:      #2a1f44;
+  --bg-active:     #4a1d5e;
+  --bg-selected:   #2f2350;
+  --bg-input:      #241a3a;
+  --border:        #3d2e5f;
+  --text-primary:  #f1eaff;
+  --text-secondary:#a99fc0;
+  --accent:        #ff4fa3;
+  --accent-hover:  #ff73b8;
+  --icon-db:       #00e436;
+  --icon-col:      #29adff;
+  --icon-conn:     #ffa300;
+  --val-str:       #ffa300;
+  --val-num:       #00e436;
+  --val-bool:      #ff77a8;
+  --val-null:      #a99fc0;
+  --tree-key:      #29adff;
+  --error:         #ff5a4f;
+  --success:       #00e436;
+  --warning:       #ffec27;
+  --status-bg:     #ff4fa3;
+  --status-text:   #120c1c;
+  --accent-text:  #120c1c;
+  --val-oid:      #ff6b5e;
+  --val-date:     #c79bff;
+  --mark-bg:      #ffec27;
+  --mark-text:    #120c1c;
+  --tab-text-idle:#d6cceb;
+  --badge-ink:    #000000;
+  --radius-xs: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0;
+  --font-ui: var(--font-mono);
+}
+/* Form controls do not inherit the body font in Chromium: without this the
+   buttons and fields stayed in the system face and the look was half-applied. */
+body.theme-retro button, body.theme-retro input, body.theme-retro select, body.theme-retro textarea {
+  font-family: var(--font-mono);
+}
+
 /* ── Reset ──────────────────────────────────────────────────────────────────── */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -2064,6 +2109,16 @@ button.status-filter:hover { text-decoration: underline; }
   padding: 6px 14px; border-radius: var(--radius-md); cursor: pointer; font-size: var(--fs-md);
 }
 .form-group button:hover { background: var(--accent-hover); }
+.form-group button:disabled { opacity: 0.4; cursor: default; }
+/* Appearance → Sounds: one row per cue. Grid, not flex, so the buttons line
+   up whatever the label width (the retro theme's mono face is wider). */
+.sound-rows {
+  display: grid; grid-template-columns: max-content 1fr auto auto auto;
+  align-items: center; gap: var(--space-3) var(--space-4);
+}
+.sound-row { display: contents; } /* its cells sit in the shared .sound-rows grid, so the columns line up */
+.sound-row-state { color: var(--text-secondary); white-space: nowrap; }
+.form-group .sound-row button { padding: 4px 10px; }
 button.secondary {
   background: var(--bg-input); border: none; color: var(--text-primary);
   padding: 6px 14px; border-radius: var(--radius-md); cursor: pointer; font-size: var(--fs-md);

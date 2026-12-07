@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { playSound, loadSoundsEnabled, saveSoundsEnabled } from '../utils/sounds';
+import {
+  playSound, previewSound, loadSoundsEnabled, saveSoundsEnabled, setCustomSound, setCustomSounds,
+} from '../utils/sounds';
 
 // jsdom has no media playback, so Audio is replaced with a recorder.
 const played: string[] = [];
@@ -67,5 +69,34 @@ describe('sounds', () => {
     await Promise.resolve();
     vi.stubGlobal('Audio', vi.fn(() => { throw new Error('no audio'); }));
     expect(() => playSound('disconnect')).not.toThrow();
+  });
+});
+
+describe('custom sounds', () => {
+  afterEach(() => setCustomSounds({}));
+
+  it('play the user file instead of the bundled one, and fall back after a reset', () => {
+    setCustomSound('success', 'data:audio/mpeg;base64,AAA');
+    playSound('success');
+    expect(played[0]).toBe('data:audio/mpeg;base64,AAA');
+    setCustomSound('success', null);
+    vi.advanceTimersByTime(1000);
+    playSound('success');
+    expect(played[1]).toMatch(/success.*\.mp3/);
+  });
+
+  it('replace only the cues they name', () => {
+    setCustomSounds({ error: 'data:audio/wav;base64,BBB' });
+    playSound('error');
+    playSound('connect');
+    expect(played[0]).toBe('data:audio/wav;base64,BBB');
+    expect(played[1]).toMatch(/connect.*\.mp3/);
+  });
+
+  it('preview plays even when sounds are off and within the repeat gap', () => {
+    saveSoundsEnabled(false);
+    previewSound('refresh');
+    previewSound('refresh');
+    expect(played).toHaveLength(2);
   });
 });

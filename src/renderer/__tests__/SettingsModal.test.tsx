@@ -11,6 +11,7 @@ function setup(over: Partial<React.ComponentProps<typeof SettingsModal>> = {}) {
     settings: SETTINGS, onChange: vi.fn(),
     fontScale: 1, onFontScale: vi.fn(),
     soundsEnabled: true, onSoundsEnabled: vi.fn(),
+    customSounds: {}, onPickSound: vi.fn(), onResetSound: vi.fn(),
     onClose: vi.fn(), ...over,
   };
   render(<SettingsModal {...props} />);
@@ -33,5 +34,14 @@ describe('SettingsModal — text size and sounds', () => {
     expect(box).toBeChecked();
     fireEvent.click(box);
     expect(props.onSoundsEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it('picks and resets a custom sound per cue; reset only when one is set', () => {
+    const props = setup({ customSounds: { error: 'data:audio/mpeg;base64,AAA' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Choose connect sound' }));
+    expect(props.onPickSound).toHaveBeenCalledWith('connect');
+    expect(screen.getByRole('button', { name: 'Reset connect sound' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset error sound' }));
+    expect(props.onResetSound).toHaveBeenCalledWith('error');
   });
 });

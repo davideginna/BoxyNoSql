@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import MonacoQueryEditor, { MonacoThemeName } from './MonacoQueryEditor';
+import { currentMonacoTheme } from './monacoTheme';
 import QueryHistoryMenu, { useQueryHistory } from './QueryHistoryMenu';
 import ContextMenu, { ContextMenuEntry } from './ContextMenu';
 import ExplainModal from './ExplainModal';
@@ -80,11 +81,7 @@ export default function QueryTerminal({ connectionId, database, collection, resu
 
   // Theme detection from body class — App re-renders this tree on theme change,
   // so the value is recomputed and pushed into Monaco by its own effect.
-  const theme: MonacoThemeName =
-    document.body.classList.contains('theme-light') ? 'vs'
-    : document.body.classList.contains('theme-hc') ? 'hc-black'
-    : document.body.classList.contains('theme-solarized') ? 'boxy-solarized'
-    : 'vs-dark';
+  const theme: MonacoThemeName = currentMonacoTheme();
 
   // Load sample fields from the current collection for context-aware suggestions
   useEffect(() => {

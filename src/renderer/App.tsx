@@ -11,7 +11,10 @@ import ShortcutsModal from './components/ShortcutsModal';
 import UpdateModal from './components/UpdateModal';
 import ChangelogModal from './components/ChangelogModal';
 import { IconSettings, loadIconSettings, saveIconSettings } from './utils/iconColors';
-import { playSound, loadSoundsEnabled, saveSoundsEnabled } from './utils/sounds';
+import {
+  playSound, previewSound, loadSoundsEnabled, saveSoundsEnabled, setCustomSound, setCustomSounds,
+  type CustomSoundEvent, type CustomSounds,
+} from './utils/sounds';
 import { applyFontScale, loadFontScale, saveFontScale } from './utils/fontScale';
 import { PinnedCollection, loadPinned, savePinned, togglePinned } from './utils/pinnedCollections';
 import {
@@ -30,6 +33,7 @@ import type { PaletteItem } from './utils/palette';
 import { pickFile, parseDocs, parseDatabaseFile, parseCsv } from './utils/fileImport';
 import ImportCsvModal from './components/ImportCsvModal';
 import { ImportedConnection } from './utils/uriImport';
+import type { AppTheme } from './utils/valuePalette';
 
 const CONNECTION_ERROR_RE = /not connected|ECONNREFUSED|ETIMEDOUT|server selection timed out|topology (was destroyed|is closed)|MongoServerSelectionError|MongoNetworkError|MongoNotConnectedError|MongoTopologyClosedError/i;
 
@@ -56,6 +60,11 @@ interface Tab {
 
 const SIDEBAR_MIN = 160;
 const SIDEBAR_MAX = 600;
+
+/** An IPC error as the user should read it: Electron prefixes every handler error with "Error invoking remote method …". */
+function ipcMessage(e: any): string {
+  return String(e?.message || e).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '');
+}
 
 function friendlyConnError(raw: string): { message: string; detail: string } {
   const detail = raw.replace(/^Error invoking remote method '[^']+':\s*/, '');
@@ -137,6 +146,14 @@ function App() {
   const [iconSettings, setIconSettings] = useState<IconSettings>(() => loadIconSettings());
   const [fontScale, setFontScale] = useState(() => loadFontScale());
   const [soundsEnabled, setSoundsEnabled] = useState(() => loadSoundsEnabled());
+  // The user's replacement sound files (userData/sounds, see src/main/customSounds.ts).
+  // Loaded once; utils/sounds.ts keeps its own copy so playSound stays synchronous.
+  const [customSounds, setCustomSoundsState] = useState<CustomSounds>({});
+  useEffect(() => {
+    (window as any).electron.invoke('sound:list')
+      .then((all: CustomSounds) => { setCustomSounds(all); setCustomSoundsState(all); })
+      .catch(() => {}); // the bundled sounds still play
+  }, []);
   useEffect(() => applyFontScale(fontScale), [fontScale]);
   const [pinnedCollections, setPinnedCollections] = useState<PinnedCollection[]>(() => loadPinned());
   const [collectionClipboard, setCollectionClipboard] = useState<{ connectionId: string; db: string; col: string } | null>(null);
@@ -144,7 +161,7 @@ function App() {
   const [editingConn, setEditingConn] = useState<Connection | null>(null);
   const [usersRoles, setUsersRoles] = useState<{ connId: string; db: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light' | 'hc' | 'solarized'>(
+  const [theme, setTheme] = useState<AppTheme>(
     () => (localStorage.getItem('theme') as any) || 'dark'
   );
 
@@ -258,6 +275,28 @@ function App() {
   // shortcut effect depends on it.)
   // `silent`: a refresh the app runs on its own (after a paste) gets no sound —
   // the cue is for the ones the user asked for.
+  const handlePickSound = useCallback(async (event: CustomSoundEvent) => {
+    try {
+      const res = await (window as any).electron.invoke('sound:pick', event);
+      if (res.canceled) return;
+      setCustomSound(event, res.url);
+      setCustomSoundsState(prev => ({ ...prev, [event]: res.url }));
+      previewSound(event); // confirmation, even with sounds turned off
+    } catch (e: any) {
+      showAlert({ title: 'Sound not changed', message: ipcMessage(e), danger: true });
+    }
+  }, []);
+
+  const handleResetSound = useCallback(async (event: CustomSoundEvent) => {
+    try {
+      await (window as any).electron.invoke('sound:reset', event);
+      setCustomSound(event, null);
+      setCustomSoundsState(prev => { const next = { ...prev }; delete next[event]; return next; });
+    } catch (e: any) {
+      showAlert({ title: 'Sound not reset', message: ipcMessage(e), danger: true });
+    }
+  }, []);
+
   const handleRefreshTree = useCallback(async (connIdArg?: string, { silent = false } = {}) => {
     const connId = connIdArg || selectedConnection;
     if (!connId || !connectedIds.has(connId)) return;
@@ -379,6 +418,7 @@ function App() {
       action('theme-light', 'Theme: light', 'appearance', () => setTheme('light')),
       action('theme-hc', 'Theme: high contrast', 'appearance accessibility', () => setTheme('hc')),
       action('theme-solarized', 'Theme: solarized', 'appearance', () => setTheme('solarized')),
+      action('theme-retro', 'Theme: retro', 'appearance 8-bit arcade', () => setTheme('retro')),
     );
     return items;
   };
@@ -1151,6 +1191,9 @@ function App() {
           onFontScale={v => { setFontScale(v); saveFontScale(v); }}
           soundsEnabled={soundsEnabled}
           onSoundsEnabled={v => { setSoundsEnabled(v); saveSoundsEnabled(v); }}
+          customSounds={customSounds}
+          onPickSound={handlePickSound}
+          onResetSound={handleResetSound}
           onClose={() => setShowSettings(false)}
         />
       )}

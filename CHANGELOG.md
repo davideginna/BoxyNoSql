@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.14.0] - 2026-12-07
+
+### Added
+- **Your own sounds.** Appearance settings → Sounds: replace the connect, disconnect, refresh, success or error sound with an mp3, wav or ogg file (max 5 MB), test it, or reset it to the default. The file is copied into the app's settings folder, so moving the original does not break it
+- **Retro theme.** A fifth theme, from the gamepad button in the sidebar or "Theme: retro" in the command palette: neon 8-bit palette on near-black purple, square corners, monospace UI
+
 ## [1.13.1] - 2026-11-17
 
 ### Fixed

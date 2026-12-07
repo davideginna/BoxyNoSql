@@ -24,6 +24,7 @@ import { previewLabel, type QueryEntry } from '../utils/queryHistory';
 import { previewJson, queryLine } from '../utils/previewJson';
 import MonacoJsonEditor, { type MonacoJsonEditorHandle } from './MonacoJsonEditor';
 import type { MonacoThemeName } from './MonacoQueryEditor';
+import { currentMonacoTheme } from './monacoTheme';
 import { InlineValueEditor, ValueModal } from './ValueEditor';
 import {
   valueKind, isContainer, containerSummary, editText, editBlock, dotted, getAt,
@@ -186,11 +187,7 @@ export const TREE_ROW_ESTIMATE = 32;
 export default function DocumentsView({ connectionId, database, collection, active = true, readOnly = false }: DocumentsViewProps) {
   // Same detection as QueryTerminal/AggregationBuilder: App re-renders this
   // tree on theme change.
-  const monacoTheme: MonacoThemeName =
-    document.body.classList.contains('theme-light') ? 'vs'
-    : document.body.classList.contains('theme-hc') ? 'hc-black'
-    : document.body.classList.contains('theme-solarized') ? 'boxy-solarized'
-    : 'vs-dark';
+  const monacoTheme: MonacoThemeName = currentMonacoTheme();
   const [documents, setDocuments] = useState<any[]>([]);
   const [viewMode, setViewModeState] = useState<ViewMode>(loadViewMode);
   const setViewMode = (m: ViewMode) => { setViewModeState(m); saveViewMode(m); setEditingCell(null); };

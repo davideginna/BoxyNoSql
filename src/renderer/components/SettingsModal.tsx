@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { onEscape } from '../utils/keys';
 import { ColorMode, IconSettings } from '../utils/iconColors';
 import { FONT_SCALES, fontScaleLabel } from '../utils/fontScale';
+import { CUSTOM_SOUND_EVENTS, CustomSoundEvent, CustomSounds, previewSound } from '../utils/sounds';
 import ColorPickerPopup from './ColorPickerPopup';
 import Icon from './Icon';
 
@@ -12,6 +13,10 @@ interface Props {
   onFontScale: (v: number) => void;
   soundsEnabled: boolean;
   onSoundsEnabled: (v: boolean) => void;
+  /** The cues the user replaced with a file of their own (data URLs). */
+  customSounds: CustomSounds;
+  onPickSound: (event: CustomSoundEvent) => void;
+  onResetSound: (event: CustomSoundEvent) => void;
   onClose: () => void;
 }
 
@@ -47,6 +52,25 @@ function IconColorRow({
   );
 }
 
+const SOUND_LABELS: Record<CustomSoundEvent, string> = {
+  connect: 'Connect', disconnect: 'Disconnect', refresh: 'Refresh', success: 'Success', error: 'Error',
+};
+
+/** One row per replaceable cue: what plays now, Test, Choose a file, back to the default. */
+function SoundRow({ event, custom, onPick, onReset }: {
+  event: CustomSoundEvent; custom: boolean; onPick: () => void; onReset: () => void;
+}) {
+  return (
+    <div className="sound-row">
+      <span>{SOUND_LABELS[event]}</span>
+      <span className="sound-row-state">{custom ? 'Custom' : 'Default'}</span>
+      <button className="secondary" onClick={() => previewSound(event)} aria-label={`Test ${event} sound`}>Test</button>
+      <button onClick={onPick} aria-label={`Choose ${event} sound`}>Choose…</button>
+      <button className="secondary" onClick={onReset} disabled={!custom} aria-label={`Reset ${event} sound`}>Reset</button>
+    </div>
+  );
+}
+
 function DbPreview({ color }: { color?: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke={color || 'currentColor'}
@@ -71,7 +95,8 @@ function ColPreview({ color }: { color?: string }) {
 }
 
 export default function SettingsModal({
-  settings, onChange, fontScale, onFontScale, soundsEnabled, onSoundsEnabled, onClose,
+  settings, onChange, fontScale, onFontScale, soundsEnabled, onSoundsEnabled,
+  customSounds, onPickSound, onResetSound, onClose,
 }: Props) {
   useEffect(() => onEscape(onClose), [onClose]);
 
@@ -83,7 +108,7 @@ export default function SettingsModal({
 
   return (
     <div className="modal-overlay" style={{ zIndex: 1600 }} onClick={onClose}>
-      <div className="modal" style={{ width: 460 }} onClick={e => e.stopPropagation()}>
+      <div className="modal" style={{ width: 520 }} onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h3>Appearance</h3>
           <button className="icon-btn" onClick={onClose}><Icon name="close" size={15} /></button>
@@ -98,8 +123,21 @@ export default function SettingsModal({
           <div className="form-group">
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
               <input type="checkbox" checked={soundsEnabled} onChange={e => onSoundsEnabled(e.target.checked)} />
-              Play sounds on connect, disconnect, refresh and connection errors
+              Play sounds on connect, disconnect, refresh, success and errors
             </label>
+          </div>
+          <div className="form-group">
+            <label>Sounds</label>
+            <p className="modal-intro">
+              Replace any sound with an mp3, wav or ogg file (max 5 MB). The file is copied into the app's
+              settings folder, so moving the original later does not matter.
+            </p>
+            <div className="sound-rows">
+              {CUSTOM_SOUND_EVENTS.map(ev => (
+                <SoundRow key={ev} event={ev} custom={!!customSounds[ev]}
+                  onPick={() => onPickSound(ev)} onReset={() => onResetSound(ev)} />
+              ))}
+            </div>
           </div>
           <p className="modal-intro">
             Icon colors in the database tree. Per-connection overrides live in each connection's form.

@@ -2,13 +2,13 @@ import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { VALUE_PALETTE, type AppTheme } from '../utils/valuePalette';
 
 /** The editor themes the views ask for — one per app theme. */
-export type MonacoThemeName = 'vs-dark' | 'vs' | 'hc-black' | 'boxy-solarized';
+export type MonacoThemeName = 'vs-dark' | 'vs' | 'hc-black' | 'boxy-solarized' | 'boxy-retro';
 
 const APP_THEME: Record<MonacoThemeName, AppTheme> = {
-  'vs-dark': 'dark', vs: 'light', 'hc-black': 'hc', 'boxy-solarized': 'solarized',
+  'vs-dark': 'dark', vs: 'light', 'hc-black': 'hc', 'boxy-solarized': 'solarized', 'boxy-retro': 'retro',
 };
 const BASE: Record<MonacoThemeName, monaco.editor.BuiltinTheme> = {
-  'vs-dark': 'vs-dark', vs: 'vs', 'hc-black': 'hc-black', 'boxy-solarized': 'vs-dark',
+  'vs-dark': 'vs-dark', vs: 'vs', 'hc-black': 'hc-black', 'boxy-solarized': 'vs-dark', 'boxy-retro': 'vs-dark',
 };
 
 // Monaco ships no solarized theme: without these the editor stayed blue-grey
@@ -35,6 +35,34 @@ const SOLARIZED_COLORS: monaco.editor.IColors = {
   'editorSuggestWidget.selectedBackground': '#0d5766',
 };
 
+// Same reason as solarized: the editor has to sit on the theme's own background.
+const RETRO_RULES: monaco.editor.ITokenThemeRule[] = [
+  { token: '', foreground: 'f1eaff', background: '120c1c' },
+  { token: 'comment', foreground: '83769c', fontStyle: 'italic' },
+  { token: 'string', foreground: 'ffa300' },
+  { token: 'number', foreground: '00e436' },
+  { token: 'keyword', foreground: 'ff77a8' },
+  { token: 'identifier', foreground: 'f1eaff' },
+  { token: 'delimiter', foreground: 'a99fc0' },
+];
+const RETRO_COLORS: monaco.editor.IColors = {
+  'editor.background': '#120c1c',
+  'editor.foreground': '#f1eaff',
+  'editorLineNumber.foreground': '#83769c',
+  'editorLineNumber.activeForeground': '#ff4fa3',
+  'editorCursor.foreground': '#ff4fa3',
+  'editor.selectionBackground': '#4a1d5e',
+  'editor.lineHighlightBackground': '#1d1430',
+  'editorSuggestWidget.background': '#1d1430',
+  'editorSuggestWidget.border': '#3d2e5f',
+  'editorSuggestWidget.selectedBackground': '#4a1d5e',
+};
+
+const EXTRA: Partial<Record<MonacoThemeName, { rules: monaco.editor.ITokenThemeRule[]; colors: monaco.editor.IColors }>> = {
+  'boxy-solarized': { rules: SOLARIZED_RULES, colors: SOLARIZED_COLORS },
+  'boxy-retro': { rules: RETRO_RULES, colors: RETRO_COLORS },
+};
+
 /** Theme names actually registered with Monaco (built-ins cannot be redefined). */
 export const registeredName = (t: MonacoThemeName) => `boxy-${APP_THEME[t]}`;
 
@@ -59,8 +87,8 @@ function defineThemes() {
     monaco.editor.defineTheme(registeredName(t), {
       base: BASE[t],
       inherit: true,
-      rules: t === 'boxy-solarized' ? [...SOLARIZED_RULES, ...valueRules] : valueRules,
-      colors: t === 'boxy-solarized' ? SOLARIZED_COLORS : {},
+      rules: [...(EXTRA[t]?.rules ?? []), ...valueRules],
+      colors: EXTRA[t]?.colors ?? {},
     });
   }
 }
@@ -77,6 +105,7 @@ export function currentMonacoTheme(): MonacoThemeName {
   return cl.contains('theme-light') ? 'vs'
     : cl.contains('theme-hc') ? 'hc-black'
     : cl.contains('theme-solarized') ? 'boxy-solarized'
+    : cl.contains('theme-retro') ? 'boxy-retro'
     : 'vs-dark';
 }
 

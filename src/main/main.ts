@@ -11,6 +11,9 @@ import {
 } from './exportFormat';
 import { guardHandle, ReadOnlyError } from './readOnlyGuard';
 import { initUpdater } from './updater';
+import {
+  isCustomSoundEvent, listCustomSounds, removeCustomSound, saveCustomSound, SOUND_EXTENSIONS,
+} from './customSounds';
 
 declare const __dirname: string;
 
@@ -1005,6 +1008,29 @@ ipcMain.handle('save-text-file', async (_, args: {
   if (res.canceled || !res.filePath) return { canceled: true };
   await fs.promises.writeFile(res.filePath, args.content, 'utf8');
   return { canceled: false, filePath: res.filePath };
+});
+
+// ── Custom sounds ────────────────────────────────────────────────────────────
+// Appearance settings: replace a bundled cue with a file of the user's. The
+// file is copied into userData (see customSounds.ts); nothing touches MongoDB.
+const soundsDir = () => path.join(app.getPath('userData'), 'sounds');
+
+ipcMain.handle('sound:list', () => listCustomSounds(soundsDir()));
+
+ipcMain.handle('sound:pick', async (_, event: unknown) => {
+  if (!isCustomSoundEvent(event)) throw new Error(`Unknown sound "${String(event)}"`);
+  const res = await dialog.showOpenDialog(mainWindow!, {
+    title: `Sound for "${event}"`,
+    properties: ['openFile'],
+    filters: [{ name: 'Audio', extensions: SOUND_EXTENSIONS }],
+  });
+  if (res.canceled || !res.filePaths[0]) return { canceled: true };
+  return { canceled: false, url: saveCustomSound(soundsDir(), event, res.filePaths[0]) };
+});
+
+ipcMain.handle('sound:reset', (_, event: unknown) => {
+  if (!isCustomSoundEvent(event)) throw new Error(`Unknown sound "${String(event)}"`);
+  removeCustomSound(soundsDir(), event);
 });
 
 // ── Import ───────────────────────────────────────────────────────────────────
