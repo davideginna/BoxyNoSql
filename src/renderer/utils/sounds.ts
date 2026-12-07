@@ -8,12 +8,22 @@
 // a data URL; App.tsx loads them once at startup (`sound:list`) and hands them
 // to `setCustomSound`, so `playSound` stays synchronous. The files never enter
 // the repo or the build.
+//
+// The retro theme has its own 8-bit set (`assets/audio/retro/*.wav`, made by
+// scripts/generate-retro-sounds.py). App.tsx calls `setSoundPack` whenever the
+// theme changes. Precedence per cue: the user's file, then the pack, then the
+// classic sound. The easter egg is the same in every pack.
 import connectUrl from '../../../assets/audio/connect.mp3';
 import disconnectUrl from '../../../assets/audio/disconnect.mp3';
 import errorUrl from '../../../assets/audio/error.mp3';
 import faaahUrl from '../../../assets/audio/faaah.mp3';
 import refreshUrl from '../../../assets/audio/refresh.mp3';
 import successUrl from '../../../assets/audio/success.mp3';
+import retroConnectUrl from '../../../assets/audio/retro/connect.wav';
+import retroDisconnectUrl from '../../../assets/audio/retro/disconnect.wav';
+import retroErrorUrl from '../../../assets/audio/retro/error.wav';
+import retroRefreshUrl from '../../../assets/audio/retro/refresh.wav';
+import retroSuccessUrl from '../../../assets/audio/retro/success.wav';
 
 // `faaah` is the About-cube easter egg.
 export type SoundName = 'connect' | 'disconnect' | 'error' | 'refresh' | 'success' | 'faaah';
@@ -27,6 +37,23 @@ const URLS: Record<SoundName, string> = {
   connect: connectUrl, disconnect: disconnectUrl, error: errorUrl, refresh: refreshUrl, success: successUrl, faaah: faaahUrl,
 };
 const KEY = 'soundsEnabled';
+
+export type SoundPack = 'classic' | 'retro';
+
+const PACKS: Record<SoundPack, Partial<Record<SoundName, string>>> = {
+  classic: {},
+  retro: {
+    connect: retroConnectUrl, disconnect: retroDisconnectUrl, error: retroErrorUrl,
+    refresh: retroRefreshUrl, success: retroSuccessUrl,
+  },
+};
+
+let pack: SoundPack = 'classic';
+
+/** The set the current theme plays: 'retro' for the retro theme, 'classic' otherwise. */
+export function setSoundPack(p: SoundPack) {
+  pack = p;
+}
 
 let custom: CustomSounds = {};
 
@@ -42,7 +69,7 @@ export function setCustomSounds(all: CustomSounds) {
 }
 
 function urlOf(name: SoundName): string {
-  return (name !== 'faaah' && custom[name]) || URLS[name];
+  return (name !== 'faaah' && custom[name]) || PACKS[pack][name] || URLS[name];
 }
 
 function start(url: string) {

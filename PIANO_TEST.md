@@ -737,6 +737,7 @@ Servono **due connessioni verso server diversi con un db dallo stesso nome** (es
 | 14.11 | Riavvio, poi connessione/test riuscito | Suona ancora il file scelto (copiato in `~/.config/boxynosql/sounds`, anche se l'originale è stato spostato) |
 | 14.12 | Choose… su un `.flac` o un file > 5 MB | Alert "Sound not changed" con il motivo, senza prefisso "Error invoking remote method" |
 | 14.13 | Reset su "Success" | Torna il suono di default; Reset disabilitato |
+| 14.14 | Tema retro → Impostazioni → Test su ogni riga "Default" | Suoni 8-bit (non gli mp3 classici); tornando a Dark tornano i classici. Un suono scelto con Choose… resta quello scelto in tutti i temi |
 
 ---
 

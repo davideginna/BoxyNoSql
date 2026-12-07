@@ -12,7 +12,7 @@ import UpdateModal from './components/UpdateModal';
 import ChangelogModal from './components/ChangelogModal';
 import { IconSettings, loadIconSettings, saveIconSettings } from './utils/iconColors';
 import {
-  playSound, previewSound, loadSoundsEnabled, saveSoundsEnabled, setCustomSound, setCustomSounds,
+  playSound, previewSound, loadSoundsEnabled, saveSoundsEnabled, setCustomSound, setCustomSounds, setSoundPack,
   type CustomSoundEvent, type CustomSounds,
 } from './utils/sounds';
 import { applyFontScale, loadFontScale, saveFontScale } from './utils/fontScale';
@@ -169,6 +169,10 @@ function App() {
   // from this class while they render, and children render before a parent's
   // effects run — an effect left every editor one theme behind after a switch.
   if (document.body.className !== `theme-${theme}`) document.body.className = `theme-${theme}`;
+  // The retro theme brings its own 8-bit sounds (utils/sounds.ts). Set during
+  // render for the same reason as the class: a sound fired by a child's effect
+  // right after the switch must already use the new set.
+  setSoundPack(theme === 'retro' ? 'retro' : 'classic');
   useEffect(() => { localStorage.setItem('theme', theme); }, [theme]);
 
   // Central IPC call point: on a connection-loss-shaped error for a call whose

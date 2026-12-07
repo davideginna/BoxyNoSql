@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  playSound, previewSound, loadSoundsEnabled, saveSoundsEnabled, setCustomSound, setCustomSounds,
+  playSound, previewSound, loadSoundsEnabled, saveSoundsEnabled, setCustomSound, setCustomSounds, setSoundPack,
 } from '../utils/sounds';
 
 // jsdom has no media playback, so Audio is replaced with a recorder.
@@ -98,5 +98,33 @@ describe('custom sounds', () => {
     previewSound('refresh');
     previewSound('refresh');
     expect(played).toHaveLength(2);
+  });
+});
+
+describe('sound packs', () => {
+  afterEach(() => { setSoundPack('classic'); setCustomSounds({}); });
+
+  it('the retro pack plays its own 8-bit file for every replaceable cue', () => {
+    setSoundPack('retro');
+    for (const ev of ['connect', 'disconnect', 'refresh', 'success', 'error'] as const) playSound(ev);
+    expect(played).toHaveLength(5);
+    for (const url of played) expect(url).toMatch(/retro\/\w+\.wav$/);
+    expect(new Set(played).size).toBe(5);
+  });
+
+  it('keeps the easter egg, and a user file still wins over the pack', () => {
+    setSoundPack('retro');
+    setCustomSound('error', 'data:audio/mpeg;base64,CCC');
+    playSound('faaah');
+    playSound('error');
+    expect(played[0]).toMatch(/faaah.*\.mp3/);
+    expect(played[1]).toBe('data:audio/mpeg;base64,CCC');
+  });
+
+  it('back to classic plays the mp3 again', () => {
+    setSoundPack('retro');
+    setSoundPack('classic');
+    playSound('connect');
+    expect(played[0]).toMatch(/connect.*\.mp3/);
   });
 });
