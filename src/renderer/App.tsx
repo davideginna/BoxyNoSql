@@ -30,7 +30,7 @@ import { isTypingTarget } from './utils/dom';
 import CommandPalette from './components/CommandPalette';
 import { folderPathLabel } from './utils/connectionPath';
 import type { PaletteItem } from './utils/palette';
-import { pickFile, parseDocs, parseDatabaseFile, parseCsv } from './utils/fileImport';
+import { pickFile, DOC_FILE_TYPES, parseDocs, parseDatabaseFile, parseCsv } from './utils/fileImport';
 import ImportCsvModal from './components/ImportCsvModal';
 import { ImportedConnection } from './utils/uriImport';
 import type { AppTheme } from './utils/valuePalette';
@@ -919,11 +919,11 @@ function App() {
 
   // ── Import ───────────────────────────────────────────────────────────────────
   const handleImportDocuments = async (connId: string, dbName: string, colName: string) => {
-    const file = await pickFile('.json,.ndjson,.jsonl');
+    const file = await pickFile(DOC_FILE_TYPES);
     if (!file) return;
     try {
       const text = await file.text();
-      const docs = parseDocs(text);
+      const docs = parseDocs(text, file.name);
       if (docs.length === 0) { alert('No documents found in file'); return; }
       const result = await inv('insert-documents', connId, dbName, colName, docs);
       alert(`Imported ${result.insertedCount} document${result.insertedCount !== 1 ? 's' : ''} into ${dbName}.${colName}`);
@@ -931,14 +931,14 @@ function App() {
   };
 
   const handleImportCollection = async (connId: string, dbName: string) => {
-    const file = await pickFile('.json,.ndjson,.jsonl');
+    const file = await pickFile(DOC_FILE_TYPES);
     if (!file) return;
-    const suggested = file.name.replace(/\.(json|ndjson|jsonl)$/i, '');
+    const suggested = file.name.replace(/\.(json|ndjson|jsonl|ya?ml)$/i, '');
     const colName = await showInput({ title: 'Import Collection', message: 'Collection name:', defaultValue: suggested });
     if (!colName?.trim()) return;
     try {
       const text = await file.text();
-      const docs = parseDocs(text);
+      const docs = parseDocs(text, file.name);
       const result = await inv('import-collection', connId, dbName, colName.trim(), docs);
       await refreshCollections(connId, dbName);
       alert(`Imported ${result.insertedCount} document${result.insertedCount !== 1 ? 's' : ''} into ${dbName}.${colName.trim()}`);
@@ -946,14 +946,14 @@ function App() {
   };
 
   const handleImportDatabase = async (connId: string) => {
-    const file = await pickFile('.json');
+    const file = await pickFile('.json,.yaml,.yml');
     if (!file) return;
-    const suggested = file.name.replace(/\.json$/i, '');
+    const suggested = file.name.replace(/\.(json|ya?ml)$/i, '');
     const dbName = await showInput({ title: 'Import Database', message: 'Database name:', defaultValue: suggested });
     if (!dbName?.trim()) return;
     try {
       const text = await file.text();
-      const collections = parseDatabaseFile(text);
+      const collections = parseDatabaseFile(text, file.name);
       const result = await inv('import-database', connId, dbName.trim(), collections);
       await refreshDatabases(connId);
       alert(`Imported ${result.documents} documents across ${result.collections} collections into "${dbName.trim()}"`);

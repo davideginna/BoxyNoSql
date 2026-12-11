@@ -138,7 +138,7 @@ export default function Sidebar(props: SidebarProps) {
           </button>
           <button onClick={() => onExpandAll(connId)} title="Expand all"><Icon name="expandAll" size={13} /> All</button>
           <button onClick={() => onCollapseAll(connId)} title="Collapse all"><Icon name="collapseAll" size={13} /> Collapse</button>
-          <button onClick={() => onImportDatabase(connId)} title="Import database from JSON" style={{ marginLeft: 'auto' }}><Icon name="import" size={13} /> Import</button>
+          <button onClick={() => onImportDatabase(connId)} title="Import database from JSON or YAML" style={{ marginLeft: 'auto' }}><Icon name="import" size={13} /> Import</button>
           <button onClick={() => onCreateDatabase(connId)} title="Create database"><Icon name="database" size={13} /> + DB</button>
         </div>
         <div className="db-search-wrap">

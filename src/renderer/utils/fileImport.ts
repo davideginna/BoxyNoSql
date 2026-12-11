@@ -1,4 +1,10 @@
-export function pickFile(accept = '.json,.ndjson,.jsonl'): Promise<File | null> {
+import { loadAll, load } from 'js-yaml';
+
+export const DOC_FILE_TYPES = '.json,.ndjson,.jsonl,.yaml,.yml';
+
+const isYaml = (fileName: string) => /\.ya?ml$/i.test(fileName);
+
+export function pickFile(accept = DOC_FILE_TYPES): Promise<File | null> {
   return new Promise(resolve => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -9,8 +15,17 @@ export function pickFile(accept = '.json,.ndjson,.jsonl'): Promise<File | null> 
 }
 
 // Parse a text blob into an array of docs.
-// Accepts: JSON array, single JSON object, or NDJSON (one JSON per line).
-export function parseDocs(text: string): any[] {
+// Accepts: JSON array, single JSON object, NDJSON (one JSON per line), or, for a
+// .yaml/.yml file name, a list, a mapping, or several `---` documents.
+export function parseDocs(text: string, fileName = ''): any[] {
+  if (isYaml(fileName)) {
+    // a trailing `---` yields an empty (null) document
+    const docs = loadAll(text).filter(d => d != null).flat();
+    if (!docs.every(d => typeof d === 'object' && d !== null && !Array.isArray(d))) {
+      throw new Error('YAML import requires a mapping or a list of mappings');
+    }
+    return docs;
+  }
   const trimmed = text.trim();
   if (!trimmed) return [];
   if (trimmed.startsWith('[')) {
@@ -33,10 +48,10 @@ export function parseDocs(text: string): any[] {
 }
 
 // Parse a full-database dump: { colName: [docs], ... }
-export function parseDatabaseFile(text: string): Record<string, any[]> {
-  const parsed = JSON.parse(text);
+export function parseDatabaseFile(text: string, fileName = ''): Record<string, any[]> {
+  const parsed: any = isYaml(fileName) ? load(text) : JSON.parse(text);
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('Database import requires JSON object mapping collection names to arrays');
+    throw new Error('Database import requires an object mapping collection names to arrays');
   }
   for (const [k, v] of Object.entries(parsed)) {
     if (!Array.isArray(v)) throw new Error(`Value for "${k}" is not an array`);

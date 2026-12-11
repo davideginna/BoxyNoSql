@@ -12,7 +12,7 @@ import {
   type SortKey, type SortDir,
   cellText, addSortKey, setSortKeyField, setSortKeyDir, moveSortKey, removeSortKey, parseSort,
 } from '../utils/docTable';
-import { prettyDoc, formatJson, validateJson, parseEditable } from '../utils/editableJson';
+import { prettyDoc, formatJson, validateJson, parseEditable, parseDoc, parseNewDocs, toText, formatText, convertText, type DocFormat } from '../utils/editableJson';
 import { lineOfPath, lineAt } from '../utils/jsonLines';
 import { oidTitle } from '../utils/objectId';
 import QueryHistoryMenu, { useQueryHistory } from './QueryHistoryMenu';
@@ -128,10 +128,10 @@ function diffObjects(orig: any, curr: any, path = ''): DiffEntry[] {
   return results;
 }
 
-function computeDiff(origJson: string, currJson: string): DiffEntry[] | null {
+function computeDiff(origText: string, currText: string, format: DocFormat): DiffEntry[] | null {
   try {
-    const orig = parseEditable(origJson);
-    const curr = parseEditable(currJson);
+    const orig = parseDoc(origText, format);
+    const curr = parseDoc(currText, format);
     return diffObjects(orig, curr);
   } catch { return null; }
 }
@@ -241,6 +241,8 @@ export default function DocumentsView({ connectionId, database, collection, acti
   const [editingDoc, setEditingDoc] = useState<any | null>(null);
   const [editJson, setEditJson] = useState('');
   const [originalEditJson, setOriginalEditJson] = useState('');
+  // Shared by the add, edit and view modals; their text is held in this format.
+  const [docFormat, setDocFormat] = useState<DocFormat>('json');
   const [editError, setEditError] = useState<string | null>(null);
   const [viewingDoc, setViewingDoc] = useState<any | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -474,7 +476,7 @@ export default function DocumentsView({ connectionId, database, collection, acti
 
   const openEdit = useCallback(async (doc: any) => {
     const full = await fetchFull(doc);
-    const json = prettyDoc(full);
+    const json = toText(full, docFormat);
     setEditingDoc(full);
     setEditJson(json);
     setOriginalEditJson(json);
@@ -523,20 +525,18 @@ export default function DocumentsView({ connectionId, database, collection, acti
   }, [active, editingDoc, viewingDoc, showAddDoc, showQueryModal, showExplain, conditions, matchAll, limit, sortKeys, hiddenFields]);
 
   const openAddDoc = useCallback(() => {
-    setAddJson('{\n  \n}');
+    setAddJson(convertText('', docFormat, docFormat));
     setAddError(null);
     setShowAddDoc(true);
-    setTimeout(() => addEditorRef.current?.selectOffsetRange(4, 4), 50);
-  }, []);
+    const caret = docFormat === 'json' ? 4 : 0;
+    setTimeout(() => addEditorRef.current?.selectOffsetRange(caret, caret), 50);
+  }, [docFormat]);
 
   const handleAddSave = async () => {
     setAddError(null);
-    const jsonErr = validateJson(addJson);
-    if (jsonErr) { setAddError('Invalid JSON: ' + jsonErr); return; }
-    let parsed: any;
-    try { parsed = parseEditable(addJson); } catch (e: any) { setAddError('Invalid JSON: ' + e.message); return; }
+    let docs: any[];
+    try { docs = parseNewDocs(addJson, docFormat); } catch (e: any) { setAddError('Invalid document: ' + e.message); return; }
     try {
-      const docs = Array.isArray(parsed) ? parsed : [parsed];
       await inv('insert-documents', connectionId, database, collection, docs);
       setShowAddDoc(false);
       loadDocuments(currentFilter(), limit, page);
@@ -772,10 +772,8 @@ export default function DocumentsView({ connectionId, database, collection, acti
 
   const handleSave = async () => {
     setEditError(null);
-    const jsonErr = validateJson(editJson);
-    if (jsonErr) { setEditError('Invalid JSON: ' + jsonErr); return; }
     let parsed: any;
-    try { parsed = parseEditable(editJson); } catch (e: any) { setEditError('Invalid JSON: ' + e.message); return; }
+    try { parsed = parseDoc(editJson, docFormat); } catch (e: any) { setEditError(`Invalid ${docFormat.toUpperCase()}: ` + e.message); return; }
     try {
       await inv('update-document', connectionId, database, collection, idToString(editingDoc._id), parsed);
       setEditingDoc(null);
@@ -955,14 +953,31 @@ export default function DocumentsView({ connectionId, database, collection, acti
   };
 
   const fieldOptions = knownFields(documents, hiddenFields).sort((a, b) => a === '_id' ? -1 : b === '_id' ? 1 : a.localeCompare(b));
-  const jsonValid = validateJson(editJson);
+  let jsonValid: string | null = null;
+  if (editingDoc) try { parseDoc(editJson, docFormat); } catch (e: any) { jsonValid = e.message; }
+  const switchFormat = (to: DocFormat) => {
+    if (to === docFormat) return;
+    const convert = (text: string) => convertText(text, docFormat, to);
+    setAddJson(convert);
+    setEditJson(convert);
+    setOriginalEditJson(convert);
+    setDocFormat(to);
+  };
+  const formatTabs = (
+    <div className="view-toggle" role="group" aria-label="Document format">
+      {(['json', 'yaml'] as const).map(f => (
+        <button key={f} className={docFormat === f ? 'active' : ''} aria-pressed={docFormat === f}
+          onClick={() => switchFormat(f)}>{f.toUpperCase()}</button>
+      ))}
+    </div>
+  );
 
   const findMatchCount = (text: string, query: string) => {
     if (!query) return 0;
     return (text.match(new RegExp(escapeRe(query), 'gi')) || []).length;
   };
   const editMatchCount = findMatchCount(editJson, editFind);
-  const viewText = viewingDoc ? prettyDoc(viewingDoc) : '';
+  const viewText = viewingDoc ? toText(viewingDoc, docFormat) : '';
   const viewMatchCount = findMatchCount(viewText, viewFind);
   const findInView = (dir: 1 | -1) => {
     const next = stepMatch(viewText, viewFind, viewFindIdx, dir);
@@ -1663,15 +1678,17 @@ export default function DocumentsView({ connectionId, database, collection, acti
 
       {/* Add document modal */}
       {showAddDoc && (() => {
-        const addValid = validateJson(addJson);
+        let addValid: string | null = null;
+        try { parseNewDocs(addJson, docFormat); } catch (e: any) { addValid = e.message; }
         return (
           <div className="modal-overlay" onClick={() => setShowAddDoc(false)}>
             <div className="modal modal-wide" onClick={e => e.stopPropagation()}>
               <div className="modal-header">
                 <h3>Add document</h3>
                 <div className="modal-header-actions">
+                  {formatTabs}
                   <button className="secondary btn-xs"
-                    onClick={() => setAddJson(formatJson(addJson))}>Format</button>
+                    onClick={() => setAddJson(formatText(addJson, docFormat))}>Format</button>
                   <label className="editor-toggle" title="Show line numbers">
                     <input type="checkbox" checked={lineNumbers}
                       onChange={e => setLineNumbers(e.target.checked)} />
@@ -1684,10 +1701,11 @@ export default function DocumentsView({ connectionId, database, collection, acti
                 </div>
               </div>
               <div className="modal-body">
-                {(addError || addValid) && <div className="modal-error">{addError ?? `Invalid JSON: ${addValid}`}</div>}
+                {(addError || addValid) && <div className="modal-error">{addError ?? `Invalid ${docFormat.toUpperCase()}: ${addValid}`}</div>}
                 <MonacoJsonEditor
                   className={`tall${addValid ? ' invalid' : ''}`}
                   value={addJson}
+                  language={docFormat}
                   ref={addEditorRef}
                   lineNumbers={lineNumbers}
                   theme={monacoTheme}
@@ -1695,7 +1713,7 @@ export default function DocumentsView({ connectionId, database, collection, acti
                   onSave={handleAddSave}
                 />
                 <div className="modal-hint">
-                  Ctrl+Enter save · Esc close · Paste an array [ ] to insert multiple
+                  Ctrl+Enter save · Esc close · Paste an array or list to insert multiple
                 </div>
               </div>
               <div className="modal-footer">
@@ -1710,7 +1728,7 @@ export default function DocumentsView({ connectionId, database, collection, acti
       {/* Edit modal */}
       {editingDoc && (() => {
         const isDirty = editJson !== originalEditJson;
-        const diff = isDirty ? computeDiff(originalEditJson, editJson) : null;
+        const diff = isDirty ? computeDiff(originalEditJson, editJson, docFormat) : null;
         return (
           <div className="modal-overlay">
             <div className={`modal modal-wide${editMaximized ? ' modal-maximized' : ''}`}>
@@ -1726,12 +1744,13 @@ export default function DocumentsView({ connectionId, database, collection, acti
                   {isDirty && <span className="edit-dirty-badge">● modified</span>}
                 </h3>
                 <div className="modal-header-actions">
+                  {formatTabs}
                   <button className="icon-btn" title="Expand all" aria-label="Expand all"
                     onClick={() => editEditorRef.current?.unfoldAll()}><Icon name="expandAll" size={14} /></button>
                   <button className="icon-btn" title="Collapse all" aria-label="Collapse all"
                     onClick={() => editEditorRef.current?.foldAll()}><Icon name="collapseAll" size={14} /></button>
                   <button className="secondary btn-xs"
-                    onClick={() => setEditJson(formatJson(editJson))}>Format</button>
+                    onClick={() => setEditJson(formatText(editJson, docFormat))}>Format</button>
                   <label className="editor-toggle" title="Show line numbers">
                     <input type="checkbox" checked={lineNumbers}
                       onChange={e => setLineNumbers(e.target.checked)} />
@@ -1767,10 +1786,11 @@ export default function DocumentsView({ connectionId, database, collection, acti
                 </div>
               )}
               <div className="modal-body">
-                {(editError || jsonValid) && <div className="modal-error">{editError ?? `Invalid JSON: ${jsonValid}`}</div>}
+                {(editError || jsonValid) && <div className="modal-error">{editError ?? `Invalid ${docFormat.toUpperCase()}: ${jsonValid}`}</div>}
                 <MonacoJsonEditor
                   className={`${diff && diff.length > 0 ? 'short' : 'tall'}${jsonValid ? ' invalid' : ''}`}
                   value={editJson}
+                  language={docFormat}
                   ref={editEditorRef}
                   lineNumbers={lineNumbers}
                   wrap={editWrap}
@@ -1786,7 +1806,8 @@ export default function DocumentsView({ connectionId, database, collection, acti
                       // The changed line itself: in the editor for added/changed, in the
                       // original for removed (it is no longer in the editor, so no jump).
                       const src = d.type === 'removed' ? originalEditJson : editJson;
-                      const lineNo = lineOfPath(src, d.path);
+                      // lineOfPath only reads the JSON dialect.
+                      const lineNo = docFormat === 'json' ? lineOfPath(src, d.path) : null;
                       const line = lineNo ? lineAt(src, lineNo) : null;
                       return (
                       <div key={i} className={`diff-entry diff-${d.type}`}>
@@ -1832,6 +1853,7 @@ export default function DocumentsView({ connectionId, database, collection, acti
             <div className="modal-header">
               <h3>View — {idToString(viewingDoc._id)}</h3>
               <div className="modal-header-actions">
+                {formatTabs}
                 <button className="icon-btn" title="Expand all" aria-label="Expand all"
                   onClick={() => viewEditorRef.current?.unfoldAll()}><Icon name="expandAll" size={14} /></button>
                 <button className="icon-btn" title="Collapse all" aria-label="Collapse all"
@@ -1866,6 +1888,7 @@ export default function DocumentsView({ connectionId, database, collection, acti
               <MonacoJsonEditor
                 className="tall"
                 value={viewText}
+                language={docFormat}
                 ref={viewEditorRef}
                 readOnly
                 highlight={viewFind}

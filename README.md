@@ -22,7 +22,7 @@ Desktop NoSQL GUI client. Explore connections, databases, collections and docume
 - ✅ Index management (create/drop) with usage stats
 - ✅ Collection stats and a schema explorer (sampled field list with types, presence and example values)
 - ✅ Copy a collection or a whole database across connections, with a confirmation naming both ends and an automatic refresh of the target
-- ✅ Import from JSON / NDJSON at three levels (document, collection, full database)
+- ✅ Import from JSON / NDJSON / YAML at three levels (document, collection, full database)
 - ✅ Export to JSON / NDJSON / CSV through a native save dialog: the current filtered+sorted view, the whole collection, or a query/aggregation result
 - ✅ User/role management per database: create users with several roles, edit an existing user's roles (grant/revoke shown before saving), roles on any database
 - ✅ Per-tab persistent state: switching between collections/views keeps filters and results

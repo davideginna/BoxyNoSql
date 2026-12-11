@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { prettyDoc, normalizePretty, parseEditable, validateJson, formatJson } from '../utils/editableJson';
+import { prettyDoc, normalizePretty, parseEditable, validateJson, formatJson, parseNewDocs, parseDoc, toText, convertText } from '../utils/editableJson';
 
 const OID = 'a'.repeat(24);
 const ISO = '2022-04-26T16:18:05.988Z';
@@ -59,5 +59,40 @@ describe('validateJson / formatJson', () => {
 
   it('leaves invalid text untouched', () => {
     expect(formatJson('{"a": ')).toBe('{"a": ');
+  });
+});
+
+describe('YAML tab', () => {
+  const doc = {
+    _id: { $oid: '507f1f77bcf86cd799439011' },
+    at: { $date: '2026-01-02T00:00:00.000Z' },
+    day: '2026-01-02', shell: 'ObjectId("507f1f77bcf86cd799439011")', yes: 'true', n: '1',
+    text: 'a\nb', tags: [1, null, false], nested: { empty: {} },
+  };
+
+  it('round-trips a document, keeping strings as strings', () => {
+    const text = toText(doc, 'yaml');
+    expect(text).toContain('_id: ObjectId("507f1f77bcf86cd799439011")');
+    expect(parseDoc(text, 'yaml')).toEqual(doc);
+    expect(parseDoc(convertText(text, 'yaml', 'json'), 'json')).toEqual(doc);
+  });
+
+  it('turns a bare timestamp into $date', () => {
+    expect(parseDoc('at: 2026-01-02T03:04:05Z', 'yaml')).toEqual({ at: { $date: '2026-01-02T03:04:05.000Z' } });
+  });
+
+  it('inserts one or many, refuses anything else', () => {
+    expect(parseNewDocs('- a: 1\n- a: 2', 'yaml')).toHaveLength(2);
+    expect(parseNewDocs('a: 1\n---\na: 2', 'yaml')).toHaveLength(2);
+    expect(() => parseNewDocs('hello', 'yaml')).toThrow();
+    expect(() => parseNewDocs('', 'yaml')).toThrow();
+    expect(() => parseDoc('- a: 1', 'yaml')).toThrow();
+    expect(() => parseDoc('a: .nan', 'yaml')).toThrow();
+  });
+
+  it('keeps unparsable text and seeds an empty box', () => {
+    expect(convertText('a: 1', 'json', 'yaml')).toBe('a: 1');
+    expect(convertText('{\n  \n}', 'json', 'yaml')).toBe('');
+    expect(convertText('', 'yaml', 'json')).toBe('{\n  \n}');
   });
 });

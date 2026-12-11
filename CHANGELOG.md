@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **YAML import.** Documents, collections and whole databases can be imported from `.yaml`/`.yml` files, as well as JSON and NDJSON
+- **JSON | YAML in the document editors.** Add, edit and view a document in either format; switching tab converts the text, and `ObjectId(…)`/`ISODate(…)` work in both. In YAML the Changes panel has no line numbers
+
 ## [1.14.0] - 2026-12-07
 
 ### Added

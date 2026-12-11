@@ -6,6 +6,7 @@ import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 // `showFoldingControls` are silently no-ops: no gutter arrows, ever.
 import 'monaco-editor/esm/vs/editor/contrib/folding/browser/folding.js';
 import 'monaco-editor/esm/vs/language/json/monaco.contribution';
+import 'monaco-editor/esm/vs/basic-languages/yaml/yaml.contribution';
 import { applyMonacoTheme, registeredName, ensureDocLanguage, DOC_LANGUAGE, type MonacoThemeName } from './monacoTheme';
 
 // The document/add-document JSON boxes are a single free-form value, not a
@@ -43,6 +44,7 @@ export interface MonacoJsonEditorHandle {
 
 interface Props {
   value: string;
+  language?: 'json' | 'yaml';
   onChange?: (v: string) => void;
   /** View modal: folding and selection, no typing. */
   readOnly?: boolean;
@@ -67,7 +69,7 @@ interface Props {
  * replaced had no parse tree to fold against.
  */
 const MonacoJsonEditor = forwardRef<MonacoJsonEditorHandle, Props>(function MonacoJsonEditor({
-  value, onChange, readOnly = false, highlight = '', lineNumbers, wrap = false, theme = 'vs-dark', className = '', onSave, onFindShortcut,
+  value, language = 'json', onChange, readOnly = false, highlight = '', lineNumbers, wrap = false, theme = 'vs-dark', className = '', onSave, onFindShortcut,
 }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -164,6 +166,11 @@ const MonacoJsonEditor = forwardRef<MonacoJsonEditorHandle, Props>(function Mona
   }, [wrap]);
 
   useEffect(() => { applyMonacoTheme(theme); }, [theme]);
+
+  useEffect(() => {
+    const model = editorRef.current?.getModel();
+    if (model) monaco.editor.setModelLanguage(model, language === 'yaml' ? 'yaml' : DOC_LANGUAGE);
+  }, [language]);
 
   // Find highlights. Re-run on value too: the matches move when the text does.
   useEffect(() => {
