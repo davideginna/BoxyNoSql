@@ -31,6 +31,7 @@
     "acorn": "^8.18.0",
     "electron-store": "^8.1.0",
     "electron-updater": "^6.8.9",
+    "js-yaml": "^4.3.3",
     "monaco-editor": "^0.45.0",
     "mongodb": "^6.3.0"
   },
@@ -39,6 +40,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.10.0",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
